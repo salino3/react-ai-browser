@@ -39,7 +39,7 @@ yarn-error.log*
 .save-codes
 docs*
 # env files (can opt-in for committing if needed)
-.env*
+.env
 .env_back*
 .vite/
 # vercel
