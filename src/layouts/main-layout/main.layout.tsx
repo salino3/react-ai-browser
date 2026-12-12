@@ -27,13 +27,13 @@ export function MainLayout({ children }: Props) {
       // Massimo 3 iterazioni (es. Step 1: clicca navbar -> Step 2: compila form sulla nuova pagina)
       for (let round = 0; round < 3; round++) {
         const plan = await askAiForPlan(command, currentPath);
-        setLog((prev) => [...prev, `AI: ${plan.thought}`]);
+        setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
 
         if (!plan.actions || plan.actions.length === 0) break;
 
         let routeChanged = false;
         for (const action of plan.actions) {
-          setLog((prev) => [
+          setLog((prev: string[]) => [
             ...prev,
             `→ ${action.type.toUpperCase()} su [${action.targetId}] ${action.value ? `("${action.value}")` : ""}`,
           ]);
@@ -55,7 +55,7 @@ export function MainLayout({ children }: Props) {
       setCommand("");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setLog((prev) => [...prev, `Errore: ${msg}`]);
+      setLog((prev: string[]) => [...prev, `Errore: ${msg}`]);
     } finally {
       setBusy(false);
       setHighlightedId(null);
@@ -172,7 +172,7 @@ export function MainLayout({ children }: Props) {
 
       {/* CONTENUTO DELLE PAGINE */}
       <main style={{ padding: 16, border: "1px solid #eee", borderRadius: 8 }}>
-        {children}{" "}
+        {children}
       </main>
     </div>
   );
