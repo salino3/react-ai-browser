@@ -2,6 +2,26 @@ import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { askAiForPlan, executeUiAction } from "../../ai/ui-agent";
 
+interface RouteApp {
+  route: string;
+  title: string;
+}
+
+const routesApp: RouteApp[] = [
+  {
+    route: "/",
+    title: "Home",
+  },
+  {
+    route: "/products",
+    title: "Products",
+  },
+  {
+    route: "/contacts",
+    title: "Contacts",
+  },
+];
+
 interface Props {
   children: React.ReactNode;
 }
@@ -93,33 +113,18 @@ export function MainLayout({ children }: Props) {
           marginBottom: 20,
         }}
       >
-        <Link
-          to="/"
-          data-ai-id="nav-home"
-          data-ai-label="Link Navbar Home"
-          style={{ color: "#fff" }}
-        >
-          Home
-        </Link>
-        <Link
-          to="/prodotti"
-          data-ai-id="nav-products"
-          data-ai-label="Link Navbar Prodotti"
-          style={{ color: "#fff" }}
-        >
-          Prodotti
-        </Link>
-        <Link
-          to="/contatti"
-          data-ai-id="nav-contact"
-          data-ai-label="Link Navbar Contatti"
-          style={{ color: "#fff" }}
-        >
-          Contatti
-        </Link>
-        <span style={{ marginLeft: "auto", color: "#888", fontSize: 13 }}>
-          Pagina: {location.pathname}
-        </span>
+        {routesApp.map((route: RouteApp) => (
+          <Link
+            to={route.route}
+            data-ai-id={`nav-${route.route}`}
+            data-ai-label={`Link Navbar ${route.title}`}
+            style={{
+              color: location.pathname === route.route ? "#39aad6" : "#fff",
+            }}
+          >
+            {route.title}
+          </Link>
+        ))}
       </nav>
 
       {/* BARRA DI CONTROLLO AI */}
