@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { askAiForPlan, executeUiAction } from "../../ai/ui-agent";
 
-interface RouteApp {
+interface RouteNav {
   route: string;
   title: string;
 }
 
-const routesApp: RouteApp[] = [
+const routesApp: RouteNav[] = [
   {
     route: "/",
     title: "Home",
@@ -113,7 +113,7 @@ export function MainLayout({ children }: Props) {
           marginBottom: 20,
         }}
       >
-        {routesApp.map((route: RouteApp) => (
+        {routesApp.map((route: RouteNav) => (
           <Link
             to={route.route}
             data-ai-id={`nav-${route.route}`}

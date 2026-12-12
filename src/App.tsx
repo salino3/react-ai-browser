@@ -8,8 +8,8 @@ export default function App() {
       <MainLayout>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/prodotti" element={<ProductsPage />} />
-          <Route path="/contatti" element={<ContactPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/contacts" element={<ContactPage />} />
         </Routes>
       </MainLayout>
     </BrowserRouter>
