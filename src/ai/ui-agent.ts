@@ -146,7 +146,11 @@ Regole:
 
   const data = await response.json();
   const content = data.choices?.[0]?.message?.content || "{}";
-  return JSON.parse(content) as AgentPlan;
+
+  return validatePlan(
+    JSON.parse(content),
+    new Set(uiElements.map((element) => element.id)),
+  );
 }
 
 // 3. Esegue fisicamente le azioni sul DOM React (inclusi input controllati e React Router Link)
@@ -158,7 +162,10 @@ export async function executeUiAction(
   const el = document.querySelector<HTMLElement>(
     `[data-ai-id="${action.targetId}"]`,
   );
-  if (!el) return;
+  if (!el) {
+    console.warn(`[ui-agent] Element not found: ${action.targetId}`);
+    return;
+  }
 
   // Evidenzia visivamente l'elemento che l'AI sta usando
   onHighlight?.(action.targetId);
