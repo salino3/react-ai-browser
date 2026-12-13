@@ -6,14 +6,14 @@ export function HomePage() {
     <div>
       <h2>Home Page</h2>
       <p>
-        Contatore attuale: <strong>{counter}</strong>
+        Current counter: <strong>{counter}</strong>
       </p>
       <button
         data-ai-id="btn-increment"
-        data-ai-label="Pulsante incrementa contatore"
+        data-ai-label="Increment counter button"
         onClick={() => setCounter((c) => c + 1)}
       >
-        Incrementa (+1)
+        Increment (+1)
       </button>
     </div>
   );
