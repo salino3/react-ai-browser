@@ -33,18 +33,18 @@ export function MainLayout({ children }: Props) {
   const [busy, setBusy] = useState<boolean>(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
-  // Ciclo multi-step: se l'AI cambia pagina, aspetta il render e continua l'obiettivo!
+  // Multi-step loop: if the AI changes page, wait for render and continue the goal!
   async function handleRunAgent(e: React.FormEvent) {
     e.preventDefault();
     if (!command.trim() || busy) return;
 
     setBusy(true);
-    setLog([`Obiettivo: "${command}"`]);
+    setLog([`Goal: "${command}"`]);
 
     try {
       let currentPath = window.location.pathname;
 
-      // Massimo 3 iterazioni (es. Step 1: clicca navbar -> Step 2: compila form sulla nuova pagina)
+      // Max 3 iterations (e.g., Step 1: click navbar -> Step 2: fill form on the new page)
       for (let round = 0; round < 3; round++) {
         const plan = await askAiForPlan(command, currentPath);
         setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
@@ -55,27 +55,27 @@ export function MainLayout({ children }: Props) {
         for (const action of plan.actions) {
           setLog((prev: string[]) => [
             ...prev,
-            `→ ${action.type.toUpperCase()} su [${action.targetId}] ${action.value ? `("${action.value}")` : ""}`,
+            `→ ${action.type.toUpperCase()} on [${action.targetId}] ${action.value ? `("${action.value}")` : ""}`,
           ]);
           await executeUiAction(action, setHighlightedId);
 
           if (window.location.pathname !== currentPath) {
             currentPath = window.location.pathname;
             routeChanged = true;
-            // Attende che React monti la nuova pagina prima di scansionare i nuovi elementi
+            // Wait for React to mount the new page before scanning new elements
             await new Promise((r) => setTimeout(r, 200));
             break;
           }
         }
 
-        // Se non ha cambiato pagina, ha già eseguito tutte le azioni disponibili su questa vista
+        // If the route didn't change, all actions for this view have been executed
         if (!routeChanged) break;
       }
 
       setCommand("");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setLog((prev: string[]) => [...prev, `Errore: ${msg}`]);
+      setLog((prev: string[]) => [...prev, `Error: ${msg}`]);
     } finally {
       setBusy(false);
       setHighlightedId(null);
@@ -91,7 +91,7 @@ export function MainLayout({ children }: Props) {
         padding: 20,
       }}
     >
-      {/* Stile visivo per mostrare il "cursore" dell'AI sull'elemento attivo */}
+      {/* Visual style to highlight the active element controlled by the AI */}
       {highlightedId && (
         <style>{`
           [data-ai-id="${highlightedId}"] {
@@ -117,7 +117,7 @@ export function MainLayout({ children }: Props) {
           <Link
             to={route.route}
             data-ai-id={`nav-${route.route}`}
-            data-ai-label={`Link Navbar ${route.title}`}
+            data-ai-label={`Navbar Link ${route.title}`}
             style={{
               color: location.pathname === route.route ? "#39aad6" : "#fff",
             }}
@@ -127,7 +127,7 @@ export function MainLayout({ children }: Props) {
         ))}
       </nav>
 
-      {/* BARRA DI CONTROLLO AI */}
+      {/* AI CONTROL BAR */}
       <div
         style={{
           background: "#f4f6f8",
@@ -141,7 +141,7 @@ export function MainLayout({ children }: Props) {
           <input
             value={command}
             onChange={(e) => setCommand(e.target.value)}
-            placeholder='Prova: "Vai su Contatti, scrivi Luca nel nome, Ciao a tutti nel messaggio e invia"'
+            placeholder='Try: "Go to Contacts, type Lucas in the name, Hello everyone in the message and send"'
             style={{
               flex: 1,
               padding: 10,
@@ -154,7 +154,7 @@ export function MainLayout({ children }: Props) {
             disabled={busy}
             style={{ padding: "10px 18px", cursor: "pointer" }}
           >
-            {busy ? "AI in azione..." : "Esegui"}
+            {busy ? "AI working..." : "Run"}
           </button>
         </form>
 
@@ -175,7 +175,7 @@ export function MainLayout({ children }: Props) {
         )}
       </div>
 
-      {/* CONTENUTO DELLE PAGINE */}
+      {/* PAGE CONTENT */}
       <main style={{ padding: 16, border: "1px solid #eee", borderRadius: 8 }}>
         {children}
       </main>

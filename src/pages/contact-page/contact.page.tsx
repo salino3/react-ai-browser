@@ -13,7 +13,7 @@ export function ContactPage() {
 
   return (
     <div>
-      <h2>Contatti</h2>
+      <h2>Contact</h2>
       <form
         onSubmit={handleSubmit}
         style={{
@@ -25,29 +25,29 @@ export function ContactPage() {
       >
         <input
           data-ai-id="input-contact-name"
-          data-ai-label="Input Nome"
-          placeholder="Il tuo nome"
+          data-ai-label="Name input"
+          placeholder="Your name"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <textarea
           data-ai-id="input-contact-message"
-          data-ai-label="Input Messaggio"
-          placeholder="Scrivi il messaggio..."
+          data-ai-label="Message input"
+          placeholder="Write your message..."
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
         <button
           type="submit"
           data-ai-id="btn-contact-submit"
-          data-ai-label="Pulsante Invia Messaggio"
+          data-ai-label="Send message button"
         >
-          Invia Messaggio
+          Send Message
         </button>
       </form>
       {sent && (
         <p style={{ color: "green", marginTop: 12 }}>
-          Messaggio inviato da <strong>{name}</strong>: "{message}"
+          Message sent by <strong>{name}</strong>: "{message}"
         </p>
       )}
     </div>

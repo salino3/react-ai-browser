@@ -1,57 +1,57 @@
 # React AI Browser Agent
 
-Un prototipo realizzato con **React 19**, **TypeScript** e **Vite** che permette a un LLM (tramite **Groq API**) di navigare e interagire autonomamente con l'interfaccia web al posto dell'utente (cliccando link nella navbar, compilando form e inviando messaggi tramite comandi in linguaggio naturale).
+A prototype built with **React 19**, **TypeScript**, and **Vite** that allows an LLM (via the **Groq API**) to navigate and interact autonomously with the web interface on behalf of the user (clicking links in the navbar, filling in forms, and sending messages through natural-language commands).
 
 ---
 
-## Funzionalità principali
+## Main Features
 
-- **Navigazione autonoma multi-step:** L'AI legge gli elementi interattivi presenti nella pagina (`[data-ai-id]`), pianifica le azioni e si sposta automaticamente tra le rotte di React Router per completare obiettivi complessi.
-- **Interazione reale con il DOM React:** Supporto per click su link/pulsanti e compilazione di input controllati tramite `nativeValueSetter` ed eventi `input` nativi.
-- **Feedback visivo:** Evidenzia in tempo reale l'elemento su cui l'agente sta agendo e mostra il log dei passaggi eseguiti.
-- **Inferenza ultra-rapida con Groq:** Utilizza l'endpoint compatibile OpenAI di Groq per ottenere piani d'azione strutturati in JSON in pochi decimi di secondo.
+- **Autonomous multi-step navigation:** The AI reads the interactive elements present on the page (`[data-ai-id]`), plans the actions, and automatically moves between React Router routes to complete complex goals.
+- **Real interaction with the React DOM:** Support for clicking links/buttons and filling in controlled inputs through `nativeValueSetter` and native `input` events.
+- **Visual feedback:** Highlights in real time the element the agent is acting on and shows the log of the steps performed.
+- **Ultra-fast inference with Groq:** Uses Groq's OpenAI-compatible endpoint to obtain structured JSON action plans in a few tenths of a second.
 
 ---
 
-## Stack Tecnologico
+## Technology Stack
 
 - **React 19** + **TypeScript**
 - **Vite**
 - **React Router DOM**
-- **Groq API** (modelli open-weight ad alta velocità)
+- **Groq API** (high-speed open-weight models)
 
 ---
 
-## Installazione e Avvio
+## Installation and Start
 
-1. **Clona il repository:**
+1. **Clone the repository:**
    ```bash
-   git clone <url-del-tuo-repository>
-   cd <nome-cartella>
+   git clone <your-repository-url>
+   cd <folder-name>
    ```
 
-## Limitazioni e Sicurezza
+## Limitations and Security
 
-- Esposizione della API Key (Solo per sviluppo locale): Essendo un progetto puramente frontend (VITE_AI_API_KEY), la chiave API viene inclusa nel codice eseguito dal browser. Non deployare l'app pubblicamente con questa configurazione: in produzione è necessario spostare la chiamata a Groq su un backend/serverless function che faccia da proxy.
+- API Key exposure (local development only): Since this is a purely frontend project (`VITE_AI_API_KEY`), the API key is included in the code executed by the browser. Do not deploy the app publicly with this configuration: in production, the call to Groq must be moved to a backend/serverless function that acts as a proxy.
 
-- Nessuna visione visiva (solo DOM testuale): L'agente non vede screenshot della pagina, ma legge solo la lista strutturata degli elementi data-ai-id. Etichette (data-ai-label) poco chiare o duplicate possono ridurre la precisione delle azioni.
+- No visual vision (textual DOM only): The agent does not see screenshots of the page, but only reads the structured list of `data-ai-id` elements. Unclear or duplicate labels (`data-ai-label`) can reduce the accuracy of the actions.
 
-# Regole dell'Agente
+# Agent Rules
 
-- 1. Allowlist rigorosa ([data-ai-id]): L'agente può interagire esclusivamente con gli elementi dotati dell'attributo data-ai-id attualmente montati nel DOM. Non viene mai eseguito codice arbitrario (eval o new Function), rischio di XSS e prompt injection.
+- 1. Strict allowlist (`[data-ai-id]`): The agent can interact exclusively with elements that have the `data-ai-id` attribute and are currently mounted in the DOM. Arbitrary code is never executed (`eval` or `new Function`), reducing the risk of XSS and prompt injection.
 
-- 2. Solo elementi visibili: L'AI non può interagire con elementi di altre pagine finché non ha effettivamente cliccato il link di navigazione per raggiungerle.
+- 2. Visible elements only: The AI cannot interact with elements on other pages until it has actually clicked the navigation link to reach them.
 
-- 3. Limite massimo di 3 round per comando: Per prevenire loop infiniti in caso di obiettivi ambigui o errori di navigazione, il ciclo multi-pagina esegue al massimo 3 iterazioni consecutive per singolo comando.
+- 3. Maximum limit of 3 rounds per command: To prevent infinite loops in the case of ambiguous goals or navigation errors, the multi-page cycle runs a maximum of 3 consecutive iterations for a single command.
 
-- 4. Output JSON forzato (response_format: { type: "json_object" }): Il modello è vincolato a restituire sempre un JSON valido con campo thought (ragionamento) e array actions.
+- 4. Forced JSON output (`response_format: { type: "json_object" }`): The model is constrained to always return valid JSON with a `thought` field (reasoning) and an `actions` array.
 
-## Tests di esempio
+## Example Tests
 
-. In home page, "Clicca due volte il bottone incrementa"
+. On the home page, "Click the increment button twice"
 
-. In una pagina che non è prodotti, "Vai nella pagina prodotti e cerca monitor"
+. On a page that is not Products, "Go to the Products page and search for monitor"
 
-. In una pagina che non è contatti, "Spostati su contatti, scrivi Giulia nel nome, vorrei informazioni nel messaggio e invia il form"
+. On a page that is not Contacts, "Go to Contacts, write Giulia in the name field, I would like some information in the message field, and submit the form"
 
-. In una pagina che non è home, "Vai nella pagina home e clicca due volte il bottone incrementa"
+. On a page that is not Home, "Go to the Home page and click the increment button twice"

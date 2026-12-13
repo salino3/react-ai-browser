@@ -10,7 +10,7 @@ export interface AgentPlan {
   actions: UiAction[];
 }
 
-// 1. Legge la "mappa" degli elementi interattivi attualmente presenti nella pagina
+// 1. Reads the "map" of interactive elements currently present on the page
 export function scanInteractiveElements() {
   const elements = document.querySelectorAll<HTMLElement>("[data-ai-id]");
   return Array.from(elements).map((el) => {
@@ -34,33 +34,33 @@ export function scanInteractiveElements() {
   });
 }
 
-// 2. Chiede all'LLM quali azioni eseguire sulla UI
+// 2. Asks the LLM which actions to execute on the UI
 export async function askAiForPlan(
   userCommand: string,
   currentPath: string,
 ): Promise<AgentPlan> {
   const uiElements = scanInteractiveElements();
 
-  const systemPrompt = `Sei un agente AI che controlla direttamente un'applicazione web React al posto dell'utente.
-L'utente ti dà un obiettivo in linguaggio naturale. Tu devi restituire ESCLUSIVAMENTE un oggetto JSON valido con i passi da eseguire sugli elementi attualmente visibili nella pagina.
+  const systemPrompt = `You are an AI agent that directly controls a React web application on behalf of the user.
+The user gives you a goal in natural language. You must return EXCLUSIVELY a valid JSON object with the steps to execute on the elements currently visible on the page.
 
-Pagina attuale (URL): ${currentPath}
-Elementi interattivi visibili ora nella pagina:
+Current page (URL): ${currentPath}
+Interactive elements currently visible on the page:
 ${JSON.stringify(uiElements, null, 2)}
 
-Formato JSON obbligatorio:
+Required JSON format:
 {
-  "thought": "breve spiegazione di cosa stai facendo",
+  "thought": "brief explanation of what you are doing",
   "actions": [
-    { "type": "click", "targetId": "id_elemento", "reason": "perché clicchi" },
-    { "type": "type", "targetId": "id_input", "value": "testo da scrivere", "reason": "perché scrivi" }
+    { "type": "click", "targetId": "element_id", "reason": "why you are clicking" },
+    { "type": "type", "targetId": "input_id", "value": "text to type", "reason": "why you are typing" }
   ]
 }
 
-Regole:
-- Usa SOLO i "targetId" presenti nella lista degli elementi visibili.
-- Se l'utente chiede di andare su un'altra pagina E poi fare qualcosa lì (es. compilare un form), inizia cliccando il link della navbar corrispondente: dopo il cambio pagina il sistema ti richiamerà automaticamente per completare il resto!
-- Rispondi SOLO con JSON puro, senza markdown.`;
+Rules:
+- Use ONLY "targetId" values present in the list of visible elements.
+- If the user asks to go to another page AND then do something there (e.g. fill out a form), start by clicking the corresponding navbar link: after the page change, the system will automatically call you again to finish the rest!
+- Respond ONLY with raw JSON, without markdown.`;
 
   const baseUrl = import.meta.env.VITE_AI_BASE_URL;
   const apiKey = import.meta.env.VITE_AI_API_KEY;
@@ -85,7 +85,7 @@ Regole:
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(`Errore API LLM (${response.status}): ${errText}`);
+    throw new Error(`LLM API Error (${response.status}): ${errText}`);
   }
 
   const data = await response.json();
@@ -93,7 +93,7 @@ Regole:
   return JSON.parse(content) as AgentPlan;
 }
 
-// 3. Esegue fisicamente le azioni sul DOM React (inclusi input controllati e React Router Link)
+// 3. Physically executes actions on the React DOM (including controlled inputs and React Router Links)
 export async function executeUiAction(
   action: UiAction,
   onHighlight?: (id: string | null) => void,
@@ -104,7 +104,7 @@ export async function executeUiAction(
   );
   if (!el) return;
 
-  // Evidenzia visivamente l'elemento che l'AI sta usando
+  // Visually highlight the element the AI is interacting with
   onHighlight?.(action.targetId);
   el.scrollIntoView({ behavior: "smooth", block: "center" });
   await new Promise((r) => setTimeout(r, 450));
@@ -112,7 +112,7 @@ export async function executeUiAction(
   if (action.type === "click") {
     el.click();
   } else if (action.type === "type" && action.value !== undefined) {
-    // Setter nativo necessario affinché React 19 rilevi il cambio di stato nell'onChange
+    // Native setter required so React 19 detects the state change in onChange
     const input = el as HTMLInputElement | HTMLTextAreaElement;
     const prototype = Object.getPrototypeOf(input);
     const nativeValueSetter = Object.getOwnPropertyDescriptor(

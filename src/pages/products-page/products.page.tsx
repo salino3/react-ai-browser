@@ -4,9 +4,9 @@ export function ProductsPage() {
   const [search, setSearch] = useState("");
   const items = [
     "Laptop Pro",
-    "Tastiera Meccanica",
-    "Monitor 4K",
-    "Mouse Wireless",
+    "Mechanical Keyboard",
+    "4K Monitor",
+    "Wireless Mouse",
   ];
   const filtered = items.filter((i) =>
     i.toLowerCase().includes(search.toLowerCase()),
@@ -14,11 +14,11 @@ export function ProductsPage() {
 
   return (
     <div>
-      <h2>Prodotti</h2>
+      <h2>Products</h2>
       <input
         data-ai-id="input-search-product"
-        data-ai-label="Campo ricerca prodotti"
-        placeholder="Cerca prodotto..."
+        data-ai-label="Product search input"
+        placeholder="Search product..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
