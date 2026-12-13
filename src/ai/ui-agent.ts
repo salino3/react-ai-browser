@@ -34,6 +34,62 @@ export function scanInteractiveElements() {
   });
 }
 
+// Check the AI plan before using it: no invented targetId values.
+export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid AI plan: it is not an object");
+  }
+
+  const plan = raw as { thought?: unknown; actions?: unknown };
+
+  if (!Array.isArray(plan.actions)) {
+    throw new Error("Invalid AI plan: actions is not an array");
+  }
+
+  const actions: UiAction[] = [];
+
+  for (const item of plan.actions) {
+    if (!item || typeof item !== "object") {
+      console.warn("[ui-agent] Action removed, it is not an object:", item);
+      continue;
+    }
+
+    const action = item as Record<string, unknown>;
+
+    if (
+      action.type !== "click" &&
+      action.type !== "type" &&
+      action.type !== "wait"
+    ) {
+      console.warn("[ui-agent] Action removed, unknown type:", action);
+      continue;
+    }
+
+    if (
+      action.type !== "wait" &&
+      (typeof action.targetId !== "string" || !validIds.has(action.targetId))
+    ) {
+      console.warn(
+        `[ui-agent] Action removed, unknown targetId: ${String(action.targetId)}`,
+      );
+      continue;
+    }
+
+    actions.push({
+      type: action.type,
+      targetId:
+        typeof action.targetId === "string" ? action.targetId : undefined,
+      value: typeof action.value === "string" ? action.value : undefined,
+      reason: typeof action.reason === "string" ? action.reason : undefined,
+    });
+  }
+
+  return {
+    thought: typeof plan.thought === "string" ? plan.thought : "",
+    actions,
+  };
+}
+
 // 2. Chiede all'LLM quali azioni eseguire sulla UI
 export async function askAiForPlan(
   userCommand: string,
