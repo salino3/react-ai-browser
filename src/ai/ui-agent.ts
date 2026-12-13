@@ -34,6 +34,62 @@ export function scanInteractiveElements() {
   });
 }
 
+// Check the AI plan before using it: no invented targetId values.
+export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid AI plan: it is not an object");
+  }
+
+  const plan = raw as { thought?: unknown; actions?: unknown };
+
+  if (!Array.isArray(plan.actions)) {
+    throw new Error("Invalid AI plan: actions is not an array");
+  }
+
+  const actions: UiAction[] = [];
+
+  for (const item of plan.actions) {
+    if (!item || typeof item !== "object") {
+      console.warn("[ui-agent] Action removed, it is not an object:", item);
+      continue;
+    }
+
+    const action = item as Record<string, unknown>;
+
+    if (
+      action.type !== "click" &&
+      action.type !== "type" &&
+      action.type !== "wait"
+    ) {
+      console.warn("[ui-agent] Action removed, unknown type:", action);
+      continue;
+    }
+
+    if (
+      action.type !== "wait" &&
+      (typeof action.targetId !== "string" || !validIds.has(action.targetId))
+    ) {
+      console.warn(
+        `[ui-agent] Action removed, unknown targetId: ${String(action.targetId)}`,
+      );
+      continue;
+    }
+
+    actions.push({
+      type: action.type,
+      targetId:
+        typeof action.targetId === "string" ? action.targetId : undefined,
+      value: typeof action.value === "string" ? action.value : undefined,
+      reason: typeof action.reason === "string" ? action.reason : undefined,
+    });
+  }
+
+  return {
+    thought: typeof plan.thought === "string" ? plan.thought : "",
+    actions,
+  };
+}
+
 // 2. Asks the LLM which actions to execute on the UI
 export async function askAiForPlan(
   userCommand: string,
@@ -90,7 +146,11 @@ Rules:
 
   const data = await response.json();
   const content = data.choices?.[0]?.message?.content || "{}";
-  return JSON.parse(content) as AgentPlan;
+
+  return validatePlan(
+    JSON.parse(content),
+    new Set(uiElements.map((element) => element.id)),
+  );
 }
 
 // 3. Physically executes actions on the React DOM (including controlled inputs and React Router Links)
@@ -102,7 +162,10 @@ export async function executeUiAction(
   const el = document.querySelector<HTMLElement>(
     `[data-ai-id="${action.targetId}"]`,
   );
-  if (!el) return;
+  if (!el) {
+    console.warn(`[ui-agent] Element not found: ${action.targetId}`);
+    return;
+  }
 
   // Visually highlight the element the AI is interacting with
   onHighlight?.(action.targetId);

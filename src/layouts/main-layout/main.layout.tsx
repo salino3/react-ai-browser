@@ -3,21 +3,21 @@ import { Link, useLocation } from "react-router-dom";
 import { askAiForPlan, executeUiAction } from "../../ai/ui-agent";
 
 interface RouteNav {
-  route: string;
+  path: string;
   title: string;
 }
 
 const routesApp: RouteNav[] = [
   {
-    route: "/",
+    path: "/",
     title: "Home",
   },
   {
-    route: "/products",
+    path: "/products",
     title: "Products",
   },
   {
-    route: "/contacts",
+    path: "/contacts",
     title: "Contacts",
   },
 ];
@@ -115,11 +115,12 @@ export function MainLayout({ children }: Props) {
       >
         {routesApp.map((route: RouteNav) => (
           <Link
-            to={route.route}
-            data-ai-id={`nav-${route.route}`}
-            data-ai-label={`Navbar Link ${route.title}`}
+            key={route.path}
+            to={route.path}
+            data-ai-id={`nav-${route.path}`}
+            data-ai-label={`Link Navbar ${route.title}`}
             style={{
-              color: location.pathname === route.route ? "#39aad6" : "#fff",
+              color: location.pathname === route.path ? "#39aad6" : "#fff",
             }}
           >
             {route.title}
