@@ -68,7 +68,7 @@ export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
     }
 
     if (
-      action.type !== "wait" &&
+      (action.type === "click" || action.type === "type") &&
       (typeof action.targetId !== "string" || !validIds.has(action.targetId))
     ) {
       console.warn(
@@ -90,6 +90,7 @@ export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
       targetId:
         typeof action.targetId === "string" ? action.targetId : undefined,
       value: typeof action.value === "string" ? action.value : undefined,
+      query: typeof action.query === "string" ? action.query : undefined,
       reason: typeof action.reason === "string" ? action.reason : undefined,
     });
   }
