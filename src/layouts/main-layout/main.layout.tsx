@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { askAiForPlan, executeUiAction } from "../../ai/ui-agent";
+import {
+  askAiForPlan,
+  executeUiAction,
+  searchWeb,
+  type SearchResult,
+} from "../../ai";
 
 interface RouteNav {
   path: string;
@@ -43,20 +48,48 @@ export function MainLayout({ children }: Props) {
 
     try {
       let currentPath = window.location.pathname;
+      let searchResults: SearchResult[] = [];
+      let hasSearched = false;
 
-      // Max 3 iterations (e.g., Step 1: click navbar -> Step 2: fill form on the new page)
-      for (let round = 0; round < 3; round++) {
-        const plan = await askAiForPlan(command, currentPath);
+      // Maximum 5 rounds (search -> click navbar -> fill in the form)
+      for (let round = 0; round < 5; round++) {
+        const plan = await askAiForPlan(command, currentPath, searchResults);
         setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
 
         if (!plan.actions || plan.actions.length === 0) break;
 
         let routeChanged = false;
+        let searchPerformed = false;
         for (const action of plan.actions) {
           setLog((prev: string[]) => [
             ...prev,
-            `→ ${action.type.toUpperCase()} on [${action.targetId}] ${action.value ? `("${action.value}")` : ""}`,
+            action.type === "search"
+              ? `→ SEARCH "${action.query}"`
+              : `→ ${action.type.toUpperCase()} on [${action.targetId}] ${action.value ? `("${action.value}")` : ""}`,
           ]);
+
+          if (action.type === "search") {
+            if (hasSearched || !action.query) {
+              setLog((prev: string[]) => [
+                ...prev,
+                "Search skipped: only one web search per command.",
+              ]);
+              break;
+            }
+
+            searchResults = await searchWeb(action.query);
+            hasSearched = true;
+            searchPerformed = true;
+            setLog((prev: string[]) => [
+              ...prev,
+              `Found ${searchResults.length} web result(s).`,
+              ...searchResults
+                .slice(0, 3)
+                .map((result) => `Source: ${result.title} - ${result.link}`),
+            ]);
+            break;
+          }
+
           await executeUiAction(action, setHighlightedId);
 
           if (window.location.pathname !== currentPath) {
@@ -68,8 +101,8 @@ export function MainLayout({ children }: Props) {
           }
         }
 
-        // If the route didn't change, all actions for this view have been executed
-        if (!routeChanged) break;
+        // Continue after a search or a page change; otherwise we are done.
+        if (!routeChanged && !searchPerformed) break;
       }
 
       setCommand("");
