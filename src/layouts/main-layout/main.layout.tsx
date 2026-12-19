@@ -33,30 +33,49 @@ interface Props {
 
 export function MainLayout({ children }: Props) {
   const location = useLocation();
-  const [command, setCommand] = useState("");
+  const [command, setCommand] = useState<string>("");
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<boolean>(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  // A task that used all 5 rounds and is not finished yet.
+  const [pending, setPending] = useState<{
+    command: string;
+    searchResults: SearchResult[];
+    hasSearched: boolean;
+  } | null>(null);
 
-  // Multi-step loop: if the AI changes page, wait for render and continue the goal!
-  async function handleRunAgent(e: React.FormEvent) {
-    e.preventDefault();
-    if (!command.trim() || busy) return;
+  // Multi-step loop: maximum 5 rounds, then ask the user to continue.
+  async function runAgent(
+    taskCommand: string,
+    initialSearchResults: SearchResult[] = [],
+    initialHasSearched = false,
+  ) {
+    if (busy) return;
 
     setBusy(true);
-    setLog([`Goal: "${command}"`]);
+    setPending(null);
 
     try {
       let currentPath = window.location.pathname;
-      let searchResults: SearchResult[] = [];
-      let hasSearched = false;
+      let searchResults = initialSearchResults;
+      let hasSearched = initialHasSearched;
+      let finished = false;
+      let estimatedRemainingRounds = 1;
 
       // Maximum 5 rounds (search -> click navbar -> fill in the form)
       for (let round = 0; round < 5; round++) {
-        const plan = await askAiForPlan(command, currentPath, searchResults);
+        const plan = await askAiForPlan(
+          taskCommand,
+          currentPath,
+          searchResults,
+        );
+        estimatedRemainingRounds = Math.max(1, plan.estimatedRemainingRounds);
         setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
 
-        if (!plan.actions || plan.actions.length === 0) break;
+        if (!plan.actions || plan.actions.length === 0) {
+          finished = true;
+          break;
+        }
 
         let routeChanged = false;
         let searchPerformed = false;
@@ -101,11 +120,27 @@ export function MainLayout({ children }: Props) {
           }
         }
 
-        // Continue after a search or a page change; otherwise we are done.
-        if (!routeChanged && !searchPerformed) break;
+        // Finished only when the AI says done and no search or page
+        // change is waiting for the next round.
+        if (plan.done && !routeChanged && !searchPerformed) {
+          finished = true;
+          break;
+        }
       }
 
-      setCommand("");
+      if (finished) {
+        setLog((prev: string[]) => [...prev, "Task finished."]);
+        setCommand("");
+      } else {
+        // 5 rounds used and the task is not finished: keep the command
+        // and the search results so Continue does not start from zero.
+        setPending({ command: taskCommand, searchResults, hasSearched });
+        setCommand(taskCommand);
+        setLog((prev: string[]) => [
+          ...prev,
+          `I need about ${estimatedRemainingRounds} more round(s) to finish this task. Press Continue to let me continue.`,
+        ]);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setLog((prev: string[]) => [...prev, `Error: ${msg}`]);
@@ -113,6 +148,23 @@ export function MainLayout({ children }: Props) {
       setBusy(false);
       setHighlightedId(null);
     }
+  }
+
+  //
+  async function handleRunAgent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!command.trim() || busy) return;
+
+    setLog([`Goal: "${command}"`]);
+    await runAgent(command);
+  }
+
+  async function handleContinue() {
+    if (!pending || busy) return;
+
+    const task = pending;
+    setLog((prev: string[]) => [...prev, "Continuing the task..."]);
+    await runAgent(task.command, task.searchResults, task.hasSearched);
   }
 
   return (
@@ -205,6 +257,19 @@ export function MainLayout({ children }: Props) {
             {log.map((line, idx) => (
               <div key={idx}>{line}</div>
             ))}
+            {pending && !busy && (
+              <button
+                type="button"
+                onClick={handleContinue}
+                style={{
+                  marginTop: 10,
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                }}
+              >
+                Continue task
+              </button>
+            )}
           </div>
         )}
       </div>
