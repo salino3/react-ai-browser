@@ -55,11 +55,14 @@ export function MainLayout({ children }: Props) {
     setBusy(true);
     setPending(null);
 
+    let searchResults = initialSearchResults;
+    let hasSearched = initialHasSearched;
+
     try {
       let currentPath = window.location.pathname;
+      let finished = false;
       let searchResults = initialSearchResults;
       let hasSearched = initialHasSearched;
-      let finished = false;
       let estimatedRemainingRounds = 1;
 
       // Maximum 5 rounds (search -> click navbar -> fill in the form)
@@ -143,7 +146,16 @@ export function MainLayout({ children }: Props) {
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setLog((prev: string[]) => [...prev, `Error: ${msg}`]);
+      if (msg.includes("429")) {
+        setPending({ command: taskCommand, searchResults, hasSearched });
+        setCommand(taskCommand);
+        setLog((prev: string[]) => [
+          ...prev,
+          "Groq says: too many requests. Wait about one minute, then press Continue. Your search results are saved.",
+        ]);
+      } else {
+        setLog((prev: string[]) => [...prev, `Error: ${msg}`]);
+      }
     } finally {
       setBusy(false);
       setHighlightedId(null);
