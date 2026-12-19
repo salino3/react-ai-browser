@@ -10,6 +10,8 @@ export interface UiAction {
 
 export interface AgentPlan {
   thought: string;
+  done: boolean;
+  estimatedRemainingRounds: number;
   actions: UiAction[];
 }
 
@@ -43,7 +45,12 @@ export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
     throw new Error("Invalid AI plan: it is not an object");
   }
 
-  const plan = raw as { thought?: unknown; actions?: unknown };
+  const plan = raw as {
+    thought?: unknown;
+    done?: unknown;
+    estimatedRemainingRounds?: unknown;
+    actions?: unknown;
+  };
 
   if (!Array.isArray(plan.actions)) {
     throw new Error("Invalid AI plan: actions is not an array");
@@ -97,6 +104,16 @@ export function validatePlan(raw: unknown, validIds: Set<string>): AgentPlan {
 
   return {
     thought: typeof plan.thought === "string" ? plan.thought : "",
+    // If the AI does not say "done", only an empty plan means finished.
+    done: typeof plan.done === "boolean" ? plan.done : actions.length === 0,
+    // An estimate, not a promise: future pages are not visible yet.
+    estimatedRemainingRounds:
+      typeof plan.estimatedRemainingRounds === "number" &&
+      Number.isFinite(plan.estimatedRemainingRounds)
+        ? Math.min(20, Math.max(0, Math.round(plan.estimatedRemainingRounds)))
+        : actions.length === 0
+          ? 0
+          : 1,
     actions,
   };
 }
@@ -133,6 +150,10 @@ Required JSON format:
 }
 
 Rules:
+- Set "done" to true only when this plan finishes the whole goal. Set "done" to false when more steps are needed after this plan, 
+  for example after a search or after changing page. If the goal is already finished and no action is needed, return "done": true and an empty "actions" list.
+- Set "estimatedRemainingRounds" to your best estimate of how many more rounds are needed AFTER this plan. 
+  One round is one new call to you, for example after a search or a page change; many actions on the same page are one round. Use 0 only when "done" is true.
 - Use ONLY the "targetId" values in the visible elements list.
 - If the goal needs current or external information (for example a match result, news, weather, or a price) and there are no web search results yet, return ONLY one "search" action. Do not click or type in the same plan. Write a precise query and include today's date when the user asks about today.
 - If web search results are provided, use only those results for external facts. Do not invent an answer. If the results do not contain the answer, explain that in "thought" and do not submit a form with guessed information.
