@@ -46,7 +46,7 @@ export async function searchWeb(query: string): Promise<SearchResult[]> {
   }
 
   const data = (await response.json()) as FirecrawlResponse;
-  console.log("clog1", data);
+
   if (!data.success) {
     throw new Error(`Firecrawl error: ${data.error || "search failed"}`);
   }
