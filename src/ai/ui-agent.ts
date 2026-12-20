@@ -1,4 +1,5 @@
 import type { SearchResult } from "./web-search";
+import { VITE_AI_API_KEY, VITE_AI_BASE_URL, VITE_AI_MODEL } from "../constants";
 
 export interface UiAction {
   type: "click" | "type" | "wait" | "search";
@@ -123,6 +124,7 @@ export async function askAiForPlan(
   userCommand: string,
   currentPath: string,
   searchResults: SearchResult[] = [],
+  history: string[] = [],
 ): Promise<AgentPlan> {
   const uiElements = scanInteractiveElements();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -139,6 +141,9 @@ ${JSON.stringify(uiElements, null, 2)}
 Web search results:
 ${searchResults.length > 0 ? JSON.stringify(searchResults, null, 2) : "None yet."}
 
+Steps already completed in earlier rounds (do NOT repeat them):
+${history.length > 0 ? history.map((step, index) => `${index + 1}. ${step}`).join("\n") : "None yet."}
+
 Required JSON format:
 {
   "thought": "short explanation of what you are doing",
@@ -150,6 +155,9 @@ Required JSON format:
 }
 
 Rules:
+- Continue from the completed steps above. Do not repeat a step that is already completed.
+  If the completed steps already finish the whole goal, 
+  return "done": true and an empty "actions" list, even if you are on the final page.
 - Set "done" to true only when this plan finishes the whole goal. Set "done" to false when more steps are needed after this plan, 
   for example after a search or after changing page. If the goal is already finished and no action is needed, return "done": true and an empty "actions" list.
 - Set "estimatedRemainingRounds" to your best estimate of how many more rounds are needed AFTER this plan. 
@@ -162,9 +170,9 @@ Rules:
 - If the user asks to go to another page AND then do something there (for example fill in a form), start by clicking the corresponding navbar link: after the page change, the system will call you again to complete the rest.
 - Reply ONLY with pure JSON, without markdown.`;
 
-  const baseUrl = import.meta.env.VITE_AI_BASE_URL;
-  const apiKey = import.meta.env.VITE_AI_API_KEY;
-  const model = import.meta.env.VITE_AI_MODEL;
+  const baseUrl = VITE_AI_BASE_URL;
+  const apiKey = VITE_AI_API_KEY;
+  const model = VITE_AI_MODEL;
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",

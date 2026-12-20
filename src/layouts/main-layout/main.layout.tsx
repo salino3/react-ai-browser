@@ -27,28 +27,32 @@ const routesApp: RouteNav[] = [
   },
 ];
 
+interface PendingRoundsSearches {
+  command: string;
+  searchResults: SearchResult[];
+  hasSearched: boolean;
+  history: string[];
+}
+
 interface Props {
   children: React.ReactNode;
 }
 
-export function MainLayout({ children }: Props) {
+function MainLayout({ children }: Props) {
   const location = useLocation();
   const [command, setCommand] = useState<string>("");
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<boolean>(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   // A task that used all 5 rounds and is not finished yet.
-  const [pending, setPending] = useState<{
-    command: string;
-    searchResults: SearchResult[];
-    hasSearched: boolean;
-  } | null>(null);
+  const [pending, setPending] = useState<PendingRoundsSearches | null>(null);
 
   // Multi-step loop: maximum 5 rounds, then ask the user to continue.
   async function runAgent(
     taskCommand: string,
     initialSearchResults: SearchResult[] = [],
     initialHasSearched = false,
+    initialHistory: string[] = [],
   ) {
     if (busy) return;
 
@@ -57,12 +61,11 @@ export function MainLayout({ children }: Props) {
 
     let searchResults = initialSearchResults;
     let hasSearched = initialHasSearched;
+    const history = [...initialHistory];
 
     try {
       let currentPath = window.location.pathname;
       let finished = false;
-      let searchResults = initialSearchResults;
-      let hasSearched = initialHasSearched;
       let estimatedRemainingRounds = 1;
 
       // Maximum 5 rounds (search -> click navbar -> fill in the form)
@@ -71,6 +74,7 @@ export function MainLayout({ children }: Props) {
           taskCommand,
           currentPath,
           searchResults,
+          history,
         );
         estimatedRemainingRounds = Math.max(1, plan.estimatedRemainingRounds);
         setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
@@ -101,6 +105,7 @@ export function MainLayout({ children }: Props) {
 
             searchResults = await searchWeb(action.query);
             hasSearched = true;
+            history.push(`Searched the web for "${action.query}"`);
             searchPerformed = true;
             setLog((prev: string[]) => [
               ...prev,
@@ -113,6 +118,11 @@ export function MainLayout({ children }: Props) {
           }
 
           await executeUiAction(action, setHighlightedId);
+          history.push(
+            action.type === "type"
+              ? `Typed "${action.value ?? ""}" in [${action.targetId}]`
+              : `${action.type} on [${action.targetId}]`,
+          );
 
           if (window.location.pathname !== currentPath) {
             currentPath = window.location.pathname;
@@ -133,11 +143,15 @@ export function MainLayout({ children }: Props) {
 
       if (finished) {
         setLog((prev: string[]) => [...prev, "Task finished."]);
-        setCommand("");
       } else {
         // 5 rounds used and the task is not finished: keep the command
         // and the search results so Continue does not start from zero.
-        setPending({ command: taskCommand, searchResults, hasSearched });
+        setPending({
+          command: taskCommand,
+          searchResults,
+          hasSearched,
+          history,
+        });
         setCommand(taskCommand);
         setLog((prev: string[]) => [
           ...prev,
@@ -147,7 +161,12 @@ export function MainLayout({ children }: Props) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("429")) {
-        setPending({ command: taskCommand, searchResults, hasSearched });
+        setPending({
+          command: taskCommand,
+          searchResults,
+          hasSearched,
+          history,
+        });
         setCommand(taskCommand);
         setLog((prev: string[]) => [
           ...prev,
@@ -176,7 +195,12 @@ export function MainLayout({ children }: Props) {
 
     const task = pending;
     setLog((prev: string[]) => [...prev, "Continuing the task..."]);
-    await runAgent(task.command, task.searchResults, task.hasSearched);
+    await runAgent(
+      task.command,
+      task.searchResults,
+      task.hasSearched,
+      task.history,
+    );
   }
 
   return (
@@ -236,8 +260,10 @@ export function MainLayout({ children }: Props) {
         }}
       >
         <form onSubmit={handleRunAgent} style={{ display: "flex", gap: 8 }}>
-          <input
+          <textarea
             value={command}
+            cols={40}
+            rows={10}
             onChange={(e) => setCommand(e.target.value)}
             placeholder='Try: "Go to Contacts, type Lucas in the name, Hello everyone in the message and send"'
             style={{
@@ -246,11 +272,15 @@ export function MainLayout({ children }: Props) {
               borderRadius: 6,
               border: "1px solid #ccc",
             }}
-          />
+          ></textarea>
           <button
             type="submit"
             disabled={busy}
-            style={{ padding: "10px 18px", cursor: "pointer" }}
+            style={{
+              padding: "10px 18px",
+              cursor: "pointer",
+              maxHeight: "40px",
+            }}
           >
             {busy ? "AI working..." : "Run"}
           </button>
@@ -266,9 +296,24 @@ export function MainLayout({ children }: Props) {
               borderRadius: 6,
             }}
           >
-            {log.map((line, idx) => (
-              <div key={idx}>{line}</div>
-            ))}
+            <details>
+              <summary
+                style={{
+                  cursor: "pointer",
+                  border: "solid 1px",
+                  textAlign: "left",
+                  paddingLeft: "5px",
+                  borderRadius: "8px",
+                }}
+              >
+                Details
+              </summary>
+              <p>
+                {log.map((line, idx) => (
+                  <span key={idx}>{line}</span>
+                ))}
+              </p>
+            </details>
             {pending && !busy && (
               <button
                 type="button"
@@ -293,3 +338,5 @@ export function MainLayout({ children }: Props) {
     </div>
   );
 }
+
+export default MainLayout;
