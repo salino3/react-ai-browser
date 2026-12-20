@@ -27,6 +27,13 @@ const routesApp: RouteNav[] = [
   },
 ];
 
+interface PendingRoundsSearches {
+  command: string;
+  searchResults: SearchResult[];
+  hasSearched: boolean;
+  history: string[];
+}
+
 interface Props {
   children: React.ReactNode;
 }
@@ -38,12 +45,7 @@ function MainLayout({ children }: Props) {
   const [busy, setBusy] = useState<boolean>(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   // A task that used all 5 rounds and is not finished yet.
-  const [pending, setPending] = useState<{
-    command: string;
-    searchResults: SearchResult[];
-    hasSearched: boolean;
-    history: string[];
-  } | null>(null);
+  const [pending, setPending] = useState<PendingRoundsSearches | null>(null);
 
   // Multi-step loop: maximum 5 rounds, then ask the user to continue.
   async function runAgent(
@@ -141,7 +143,6 @@ function MainLayout({ children }: Props) {
 
       if (finished) {
         setLog((prev: string[]) => [...prev, "Task finished."]);
-        setCommand("");
       } else {
         // 5 rounds used and the task is not finished: keep the command
         // and the search results so Continue does not start from zero.
