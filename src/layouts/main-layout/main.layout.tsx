@@ -236,8 +236,10 @@ function MainLayout({ children }: Props) {
         }}
       >
         <form onSubmit={handleRunAgent} style={{ display: "flex", gap: 8 }}>
-          <input
+          <textarea
             value={command}
+            cols={40}
+            rows={10}
             onChange={(e) => setCommand(e.target.value)}
             placeholder='Try: "Go to Contacts, type Lucas in the name, Hello everyone in the message and send"'
             style={{
@@ -246,11 +248,15 @@ function MainLayout({ children }: Props) {
               borderRadius: 6,
               border: "1px solid #ccc",
             }}
-          />
+          ></textarea>
           <button
             type="submit"
             disabled={busy}
-            style={{ padding: "10px 18px", cursor: "pointer" }}
+            style={{
+              padding: "10px 18px",
+              cursor: "pointer",
+              maxHeight: "40px",
+            }}
           >
             {busy ? "AI working..." : "Run"}
           </button>
