@@ -272,9 +272,24 @@ function MainLayout({ children }: Props) {
               borderRadius: 6,
             }}
           >
-            {log.map((line, idx) => (
-              <div key={idx}>{line}</div>
-            ))}
+            <details>
+              <summary
+                style={{
+                  cursor: "pointer",
+                  border: "solid 1px",
+                  textAlign: "left",
+                  paddingLeft: "5px",
+                  borderRadius: "8px",
+                }}
+              >
+                Details
+              </summary>
+              <p>
+                {log.map((line, idx) => (
+                  <span key={idx}>{line}</span>
+                ))}
+              </p>
+            </details>
             {pending && !busy && (
               <button
                 type="button"
