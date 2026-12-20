@@ -1,4 +1,5 @@
 import type { SearchResult } from "./web-search";
+import { VITE_AI_API_KEY, VITE_AI_BASE_URL, VITE_AI_MODEL } from "../constants";
 
 export interface UiAction {
   type: "click" | "type" | "wait" | "search";
@@ -162,9 +163,9 @@ Rules:
 - If the user asks to go to another page AND then do something there (for example fill in a form), start by clicking the corresponding navbar link: after the page change, the system will call you again to complete the rest.
 - Reply ONLY with pure JSON, without markdown.`;
 
-  const baseUrl = import.meta.env.VITE_AI_BASE_URL;
-  const apiKey = import.meta.env.VITE_AI_API_KEY;
-  const model = import.meta.env.VITE_AI_MODEL;
+  const baseUrl = VITE_AI_BASE_URL;
+  const apiKey = VITE_AI_API_KEY;
+  const model = VITE_AI_MODEL;
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",

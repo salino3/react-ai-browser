@@ -1,3 +1,5 @@
+import { VITE_FIRECRAWL_API_KEY } from "../constants";
+
 export interface SearchResult {
   title: string;
   link: string;
@@ -20,7 +22,7 @@ interface FirecrawlResponse {
 
 // Search the web through Firecrawl and return only the small part the AI needs.
 export async function searchWeb(query: string): Promise<SearchResult[]> {
-  const apiKey = import.meta.env.VITE_FIRECRAWL_API_KEY;
+  const apiKey = VITE_FIRECRAWL_API_KEY;
 
   if (!apiKey) {
     throw new Error("Missing VITE_FIRECRAWL_API_KEY in .env");
