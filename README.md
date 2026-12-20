@@ -151,6 +151,7 @@ npm run preview # Preview the production build
 - With web search: "Search the Italy-Spain under 17 World Cup match result.
   Go to the Contacts page, write Joe in the name field, and send this
   information in the message field"
+- From any page: Send a greeting message from Roberto to Giulia
 
 Long commands need many rounds, and every round is one Groq API call. On the
 free Groq plan, testing long commands repeatedly can reach the rate limit
