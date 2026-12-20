@@ -31,7 +31,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export function MainLayout({ children }: Props) {
+function MainLayout({ children }: Props) {
   const location = useLocation();
   const [command, setCommand] = useState<string>("");
   const [log, setLog] = useState<string[]>([]);
@@ -293,3 +293,5 @@ export function MainLayout({ children }: Props) {
     </div>
   );
 }
+
+export default MainLayout;
