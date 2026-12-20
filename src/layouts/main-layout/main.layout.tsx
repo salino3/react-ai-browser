@@ -42,6 +42,7 @@ function MainLayout({ children }: Props) {
     command: string;
     searchResults: SearchResult[];
     hasSearched: boolean;
+    history: string[];
   } | null>(null);
 
   // Multi-step loop: maximum 5 rounds, then ask the user to continue.
@@ -49,6 +50,7 @@ function MainLayout({ children }: Props) {
     taskCommand: string,
     initialSearchResults: SearchResult[] = [],
     initialHasSearched = false,
+    initialHistory: string[] = [],
   ) {
     if (busy) return;
 
@@ -57,12 +59,11 @@ function MainLayout({ children }: Props) {
 
     let searchResults = initialSearchResults;
     let hasSearched = initialHasSearched;
+    const history = [...initialHistory];
 
     try {
       let currentPath = window.location.pathname;
       let finished = false;
-      let searchResults = initialSearchResults;
-      let hasSearched = initialHasSearched;
       let estimatedRemainingRounds = 1;
 
       // Maximum 5 rounds (search -> click navbar -> fill in the form)
@@ -71,6 +72,7 @@ function MainLayout({ children }: Props) {
           taskCommand,
           currentPath,
           searchResults,
+          history,
         );
         estimatedRemainingRounds = Math.max(1, plan.estimatedRemainingRounds);
         setLog((prev: string[]) => [...prev, `AI: ${plan.thought}`]);
@@ -101,6 +103,7 @@ function MainLayout({ children }: Props) {
 
             searchResults = await searchWeb(action.query);
             hasSearched = true;
+            history.push(`Searched the web for "${action.query}"`);
             searchPerformed = true;
             setLog((prev: string[]) => [
               ...prev,
@@ -113,6 +116,11 @@ function MainLayout({ children }: Props) {
           }
 
           await executeUiAction(action, setHighlightedId);
+          history.push(
+            action.type === "type"
+              ? `Typed "${action.value ?? ""}" in [${action.targetId}]`
+              : `${action.type} on [${action.targetId}]`,
+          );
 
           if (window.location.pathname !== currentPath) {
             currentPath = window.location.pathname;
@@ -137,7 +145,12 @@ function MainLayout({ children }: Props) {
       } else {
         // 5 rounds used and the task is not finished: keep the command
         // and the search results so Continue does not start from zero.
-        setPending({ command: taskCommand, searchResults, hasSearched });
+        setPending({
+          command: taskCommand,
+          searchResults,
+          hasSearched,
+          history,
+        });
         setCommand(taskCommand);
         setLog((prev: string[]) => [
           ...prev,
@@ -147,7 +160,12 @@ function MainLayout({ children }: Props) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("429")) {
-        setPending({ command: taskCommand, searchResults, hasSearched });
+        setPending({
+          command: taskCommand,
+          searchResults,
+          hasSearched,
+          history,
+        });
         setCommand(taskCommand);
         setLog((prev: string[]) => [
           ...prev,
@@ -176,7 +194,12 @@ function MainLayout({ children }: Props) {
 
     const task = pending;
     setLog((prev: string[]) => [...prev, "Continuing the task..."]);
-    await runAgent(task.command, task.searchResults, task.hasSearched);
+    await runAgent(
+      task.command,
+      task.searchResults,
+      task.hasSearched,
+      task.history,
+    );
   }
 
   return (
